@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Day 2026 - Event Schedule</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            max-width: 960px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        header h1 {
+            color: #3f51b5;
+            margin-bottom: 5px;
+        }
+        .search-container {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .search-container input {
+            padding: 10px 15px;
+            width: 80%;
+            max-width: 400px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .schedule-item {
+            display: flex;
+            margin-bottom: 15px;
+            background-color: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .schedule-item.break {
+            background-color: #ffe0b2;
+            border-color: #ffcc80;
+        }
+        .time-slot {
+            flex: 0 0 120px;
+            background-color: #e8eaf6;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #3f51b5;
+            text-align: center;
+        }
+        .schedule-item.break .time-slot {
+            background-color: #ffab40;
+            color: #fff;
+        }
+        .talk-details {
+            flex-grow: 1;
+            padding: 15px;
+        }
+        .talk-details h3 {
+            margin-top: 0;
+            color: #5c6bc0;
+        }
+        .talk-details .speakers {
+            font-style: italic;
+            color: #616161;
+            margin-bottom: 5px;
+        }
+        .talk-details .category {
+            font-size: 0.9em;
+            color: #757575;
+            margin-bottom: 10px;
+        }
+        .talk-details p {
+            line-height: 1.5;
+            margin-bottom: 0;
+        }
+        .no-results {
+            text-align: center;
+            padding: 20px;
+            font-size: 1.1em;
+            color: #757575;
+        }
+        @media (max-width: 600px) {
+            .schedule-item {
+                flex-direction: column;
+            }
+            .time-slot {
+                flex: none;
+                width: 100%;
+                padding: 10px;
+                box-sizing: border-box;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Tech Day 2026</h1>
+            <p>Tuesday, February 24, 2026</p>
+            <p>A full day of technical talks!</p>
+        </header>
+
+        <div class="search-container">
+            <input type="text" id="categorySearch" placeholder="Search talks by category (e.g., AI, Web)...">
+        </div>
+
+        <div id="schedule">
+            <!-- Schedule items will be loaded here by JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        const eventStartTime = new Date();
+        eventStartTime.setHours(10, 0, 0, 0); // Event starts at 10:00 AM
+
+        const rawScheduleData = [
+            {
+                id: 'talk1',
+                type: 'talk',
+                title: "The Future of WebAssembly",
+                speakers: ["Alice Developer"],
+                category: ["Web", "Performance"],
+                duration: 60,
+                description: "Exploring the next generation of web applications with WebAssembly."
+            },
+            {
+                id: 'talk2',
+                type: 'talk',
+                title: "Deep Dive into Serverless Architectures",
+                speakers: ["Bob Cloudman"],
+                category: ["Cloud", "Serverless"],
+                duration: 60,
+                description: "Understanding the benefits and challenges of going serverless."
+            },
+            {
+                id: 'talk3',
+                type: 'talk',
+                title: "Machine Learning for Everyone",
+                speakers: ["Carol AI"],
+                category: ["AI", "Data Science"],
+                duration: 60,
+                description: "An introduction to practical machine learning applications."
+            },
+            {
+                id: 'lunch',
+                type: 'break',
+                title: "Lunch Break",
+                duration: 60, // 1 hour
+                description: "Enjoy a delicious lunch and networking opportunities!"
+            },
+            {
+                id: 'talk4',
+                type: 'talk',
+                title: "Modern CSS Techniques",
+                speakers: ["David Styles"],
+                category: ["Frontend", "Design"],
+                duration: 60,
+                description: "Advanced CSS tricks and best practices for modern web design."
+            },
+            {
+                id: 'talk5',
+                type: 'talk',
+                title: "Rust in Production",
+                speakers: ["Eve Systems"],
+                category: ["Systems", "Backend"],
+                duration: 60,
+                description: "Leveraging Rust for high-performance and reliable production systems."
+            },
+            {
+                id: 'talk6',
+                type: 'talk',
+                title: "Demystifying Blockchain",
+                speakers: ["Frank Crypto"],
+                category: ["Blockchain", "Security"],
+                duration: 60,
+                description: "A beginner-friendly guide to understanding blockchain technology."
+            }
+        ];
+
+        function formatTime(date) {
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function renderSchedule(filterCategory = '') {
+            const scheduleContainer = document.getElementById('schedule');
+            scheduleContainer.innerHTML = ''; // Clear previous schedule
+
+            let currentTime = new Date(eventStartTime);
+            const filteredItems = [];
+
+            // First, calculate times for all items, and identify matching talks
+            const scheduleWithTimes = rawScheduleData.map(item => {
+                const itemStartTime = new Date(currentTime);
+                const itemEndTime = new Date(currentTime.getTime() + item.duration * 60 * 1000);
+                
+                const scheduleItem = {
+                    ...item,
+                    startTime: itemStartTime,
+                    endTime: itemEndTime
+                };
+
+                // Add to filteredItems if it's a break or matches the filter
+                if (item.type === 'break' || 
+                    (item.type === 'talk' && item.category.some(cat => cat.toLowerCase().includes(filterCategory.toLowerCase())))) {
+                    filteredItems.push(scheduleItem);
+                }
+                
+                // Advance time for the next item, including transition if it was a talk
+                currentTime = new Date(itemEndTime);
+                if (item.type === 'talk') {
+                    currentTime = new Date(currentTime.getTime() + 10 * 60 * 1000); // Add 10 mins transition
+                }
+                return scheduleItem;
+            });
+
+
+            if (filteredItems.length === 0) {
+                scheduleContainer.innerHTML = '<p class="no-results">No talks found matching your search. Showing full schedule.</p>';
+                // If nothing matches the filter, display the full schedule instead
+                scheduleWithTimes.forEach(item => appendScheduleItem(item, scheduleContainer));
+            } else if (filterCategory && filteredItems.every(item => item.type === 'break')) {
+                // If filter is active but only breaks match (meaning no talks match the filter)
+                scheduleContainer.innerHTML = '<p class="no-results">No talks found matching your search. Showing full schedule.</p>';
+                 scheduleWithTimes.forEach(item => appendScheduleItem(item, scheduleContainer));
+            }
+            else {
+                // Otherwise, display only the filtered items (and breaks)
+                filteredItems.forEach(item => appendScheduleItem(item, scheduleContainer));
+            }
+        }
+
+        function appendScheduleItem(item, container) {
+            const itemElement = document.createElement('div');
+            itemElement.classList.add('schedule-item');
+            if (item.type === 'break') {
+                itemElement.classList.add('break');
+            }
+
+            const startTimeFormatted = formatTime(item.startTime);
+            const endTimeFormatted = formatTime(item.endTime);
+
+            itemElement.innerHTML = `
+                <div class="time-slot">
+                    <span>${startTimeFormatted}</span>
+                    <span>-</span>
+                    <span>${endTimeFormatted}</span>
+                </div>
+                <div class="talk-details">
+                    <h3>${item.title}</h3>
+                    ${item.speakers ? `<div class="speakers">Speakers: ${item.speakers.join(', ')}</div>` : ''}
+                    ${item.category ? `<div class="category">Category: ${item.category.join(', ')}</div>` : ''}
+                    <p>${item.description}</p>
+                </div>
+            `;
+            container.appendChild(itemElement);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSchedule(); // Render initial schedule
+
+            const searchInput = document.getElementById('categorySearch');
+            searchInput.addEventListener('input', (event) => {
+                renderSchedule(event.target.value.trim());
+            });
+        });
+    </script>
+</body>
+</html>
